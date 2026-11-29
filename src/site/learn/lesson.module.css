@@ -21,6 +21,16 @@
 .files a { font-weight: 700; }
 .files small { color: var(--muted); }
 .extras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.nextUp {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px;
+  padding: 22px 24px; border-radius: var(--radius-l); background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow: var(--shadow-1);
+}
+.nextText { display: grid; gap: 4px; min-inline-size: 0; }
+.nextText strong { font-size: 20px; font-weight: 800; line-height: 1.5; }
+.nextText small { color: var(--muted); font-size: 14.5px; }
+.nextBtn { font-size: 17px; padding-inline: 28px; min-block-size: 52px; }
+@media (max-width: 560px) { .nextBtn { inline-size: 100%; justify-content: center; } }
 .pager { display: flex; justify-content: space-between; gap: 12px; padding-block-start: 18px; border-block-start: 1px solid var(--line); font-weight: 700; font-size: 15px; }
 .pager a:hover { color: var(--accent-strong); }
 @media (max-width: 960px) {
