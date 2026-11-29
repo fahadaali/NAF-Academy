@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
-import { breadcrumbs, ldJson } from '@/lib/seo'
+import { pageOg } from '@/server/og-meta'
+import { breadcrumbs, itemList, ldJson } from '@/lib/seo'
+import { plain } from '@/motion/kashida'
 import { siteUrl } from '@/server/site'
 import { notFound } from 'next/navigation'
 import { catalog, trackDetail } from '@/server/queries'
@@ -14,7 +16,9 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const d = await trackDetail((await params).slug)
-  return d ? { title: d.track.title, description: d.track.summary, alternates: { canonical: `/tracks/${d.track.slug}` } } : {}
+  if (!d) return {}
+  const title = plain(d.track.title), url = `/tracks/${d.track.slug}`
+  return { title, description: d.track.summary, alternates: { canonical: url }, openGraph: await pageOg({ title, description: d.track.summary, url }) }
 }
 
 export default async function TrackPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -23,7 +27,7 @@ export default async function TrackPage({ params }: { params: Promise<{ slug: st
   const { track, courses, instructors } = d
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumbs(siteUrl() ?? '', [['الرئيسية', '/'], ['المسارات', '/tracks'], [track.title, `/tracks/${track.slug}`]])) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson([breadcrumbs(siteUrl() ?? '', [['الرئيسية', '/'], ['المسارات', '/tracks'], [plain(track.title), `/tracks/${track.slug}`]]), ...(courses.length ? [itemList(siteUrl() ?? '', plain(track.title), courses.map((c) => `/courses/${c.slug}`))] : [])]) }} />
       <PageHero eyebrow={track.kicker} title={track.title} body={track.description || track.summary} glyph={track.glyph} />
       <div className="wrap">
         {courses.length ? <Catalog courses={courses} tracks={[track]} instructors={instructors} initialTrack={track.slug} />

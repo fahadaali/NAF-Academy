@@ -66,3 +66,26 @@ export function person(site: string, p: { slug: string; name: string; title: str
 
 /** للحقن داخل <script type="application/ld+json"> — يمنع إغلاق الوسم من داخل النص */
 export const ldJson = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c')
+
+/** قائمة صفحات (ItemList) — صفحة الدورات والمسار: تتيح لقوقل عرض الدورات قائمةً في النتائج (Course list) */
+export function itemList(site: string, name: string, paths: string[]) {
+  return {
+    '@context': 'https://schema.org', '@type': 'ItemList', name, numberOfItems: paths.length,
+    itemListElement: paths.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site}${p}` })),
+  }
+}
+
+/** رمز التحقق من ملكية الموقع (Search Console / Bing): يقبل الرمز وحده أو وسم meta كاملاً منسوخاً، ويعيد الرمز أو '' */
+export function verifyToken(raw: string): string {
+  const v = raw.trim()
+  const m = v.match(/content\s*=\s*["']([^"']+)["']/i)
+  const t = (m ? m[1] : v).trim()
+  return /^[A-Za-z0-9_\-]{8,120}$/.test(t) ? t : ''
+}
+
+/** أحدث تاريخ ISO من قائمة (للـlastmod في خريطة الموقع) — undefined إن لم يوجد */
+export function latest(dates: (string | null | undefined)[]): string | undefined {
+  let best: string | undefined
+  for (const d of dates) if (d && !Number.isNaN(Date.parse(d)) && (!best || Date.parse(d) > Date.parse(best))) best = d
+  return best
+}

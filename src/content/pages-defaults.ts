@@ -6,6 +6,8 @@ export type PageHeadContent = { eyebrow: string; title: string; body: string }
 export type PagesContent = {
   /** وصف الموقع: نتائج البحث، وبيان التطبيق المثبّت */
   site: { title: string; description: string }
+  /** التحقق من ملكية الموقع في محركات البحث — الرمز وحده (أو وسم meta منسوخاً، يُستخرج رمزه) */
+  search: { google: string; bing: string }
   home: { seoDescription: string }
   courses: PageHeadContent & { seoDescription: string }
   /** «{{count}}» في العنوان أو الوصف = عدد المسارات الظاهرة الآن */
@@ -21,6 +23,7 @@ export const DEFAULT_PAGES: PagesContent = {
     title: 'أكاديمية ناف — للتدريب القانوني',
     description: 'أكاديمية متخصصة في التدريب القانوني: مسارات ودورات مباشرة وحضورية ومسجّلة، من الممارسة إلى الخبرة.',
   },
+  search: { google: '', bing: '' },
   home: { seoDescription: '' },
   courses: {
     eyebrow: 'الدورات', title: 'كل دورة درج~3ة في سُلّمك.',

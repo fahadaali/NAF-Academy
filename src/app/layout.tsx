@@ -19,6 +19,12 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: { ...base.openGraph, siteName: b.name },
     appleWebApp: { capable: true, title: b.name, statusBarStyle: 'black-translucent' },
     icons: icon,
+    twitter: { card: 'summary_large_image' },
+    /* التحقق من ملكية الموقع — من «الصفحات العامة ← محركات البحث» */
+    ...(pages.search.google || pages.search.bing ? { verification: {
+      ...(pages.search.google ? { google: pages.search.google } : {}),
+      ...(pages.search.bing ? { other: { 'msvalidate.01': pages.search.bing } } : {}),
+    } } : {}),
   }
 }
 

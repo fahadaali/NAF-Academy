@@ -7,7 +7,7 @@ import { PageHero } from '@/site/PageHero'
 export const revalidate = 300
 export async function generateMetadata(): Promise<Metadata> {
   const [{ tracks: t }, { tracks }] = await Promise.all([pagesContent(), catalog()])
-  return { title: t.eyebrow || 'المسارات', description: withCount(t.seoDescription, tracks.length) || undefined }
+  return { title: t.eyebrow || 'المسارات', description: withCount(t.seoDescription, tracks.length) || undefined, alternates: { canonical: '/tracks' } }
 }
 
 export default async function Tracks() {

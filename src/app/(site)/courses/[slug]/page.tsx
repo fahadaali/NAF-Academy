@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageOg } from '@/server/og-meta'
 import { brandView } from '@/server/brand'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { CourseView } from '@/site/CourseView'
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!d) return {}
   const title = d.row.seoTitle || plain(d.course.title)
   const description = d.row.seoDescription || d.course.subtitle || undefined
-  return { title, description, alternates: { canonical: `/courses/${d.row.slug}` }, openGraph: { title, description, type: 'website', url: `/courses/${d.row.slug}` }, twitter: { card: 'summary_large_image', title, description } }
+  return { title, description, alternates: { canonical: `/courses/${d.row.slug}` }, openGraph: await pageOg({ title, description, url: `/courses/${d.row.slug}` }), twitter: { card: 'summary_large_image', title, description } }
 }
 
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {

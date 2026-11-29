@@ -27,7 +27,7 @@ export const revalidate = 300
 /** وصف الرئيسية في نتائج البحث — من «الصفحات العامة»، وإلا وصف الموقع العام */
 export async function generateMetadata(): Promise<Metadata> {
   const p = await pagesContent()
-  return p.home.seoDescription ? { description: p.home.seoDescription } : {}
+  return { alternates: { canonical: '/' }, ...(p.home.seoDescription ? { description: p.home.seoDescription } : {}) }
 }
 
 export default async function Home() {
