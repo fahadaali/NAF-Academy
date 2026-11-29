@@ -75,3 +75,22 @@ test('السلايدات: التقدّم شريحةً شريحة، والقفز 
   assert.deepEqual(slideReach(5, 99, 5), { furthest: 5, done: true }, 'لا يتجاوز العدد')
   assert.deepEqual(slideReach(0, -3, 5), { furthest: 0, done: false })
 })
+
+test('الخطوة التالية: داخل الوحدة، وبين الوحدات، وبعد آخر درس', async () => {
+  const { nextStep } = await import('../src/lib/learning')
+  const open = { state: 'open' } as const
+  const mods = [
+    { title: 'الأولى', lessons: [{ id: 'a', title: 'أ', access: open }, { id: 'b', title: 'ب', access: open }] },
+    { title: 'الثانية', lessons: [{ id: 'c', title: 'ج', access: { state: 'drip', opensAt: '2026-12-01T09:00:00Z' } as const }] },
+  ]
+  assert.deepEqual(nextStep(mods, 'a'), { kind: 'lesson', id: 'b', title: 'ب', access: open, finishedModule: null, nextModule: null })
+  const x = nextStep(mods, 'b')
+  assert.equal(x?.kind, 'lesson')
+  assert.equal(x?.finishedModule, 'الأولى')
+  assert.equal(x?.kind === 'lesson' && x.nextModule, 'الثانية')
+  assert.equal(x?.kind === 'lesson' && x.access.state, 'drip')
+  assert.deepEqual(nextStep(mods, 'c'), { kind: 'end', finishedModule: 'الثانية' })
+  assert.equal(nextStep(mods, 'zz'), null)
+  /* وحدة واحدة: لا «أنهيت الوحدة» — نهاية الدورة وحدها */
+  assert.deepEqual(nextStep([mods[0]], 'b'), { kind: 'end', finishedModule: null })
+})

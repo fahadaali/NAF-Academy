@@ -125,3 +125,21 @@ export function gradeQuiz(q: Quiz, answers: Record<string, string[]>): Graded {
   const scorePct = total ? Math.round((got / total) * 100) : 0
   return { scorePct, passed: scorePct >= q.passPct, results }
 }
+
+/** الخطوة بعد درس مكتمل — لبطاقة «التالي» تحت محتوى الدرس:
+    الدرس الذي يليه مباشرة (ولو مقفلاً بالجدولة فتُعرض موعده)، ووحدته إن تغيّرت، أو نهاية الدورة */
+export type NextStep =
+  | { kind: 'lesson'; id: string; title: string; access: Availability; finishedModule: string | null; nextModule: string | null }
+  | { kind: 'end'; finishedModule: string | null }
+
+export function nextStep(modules: { title: string; lessons: { id: string; title: string; access: Availability }[] }[], currentId: string): NextStep | null {
+  const flat = modules.flatMap((m, mi) => m.lessons.map((l) => ({ ...l, mi })))
+  const i = flat.findIndex((l) => l.id === currentId)
+  if (i < 0) return null
+  const cur = flat[i]
+  const lastOfModule = flat[i + 1]?.mi !== cur.mi
+  const finishedModule = lastOfModule && modules.length > 1 ? modules[cur.mi].title : null
+  const n = flat[i + 1]
+  if (!n) return { kind: 'end', finishedModule }
+  return { kind: 'lesson', id: n.id, title: n.title, access: n.access, finishedModule, nextModule: n.mi !== cur.mi ? modules[n.mi].title : null }
+}

@@ -15,7 +15,7 @@ import { formatDay, formatHijri, formatTime } from '@/lib/dates'
 import { plain } from '@/motion/kashida'
 import st from '@/site/learn/lesson.module.css'
 import { fileSize } from '@/lib/files'
-import { dripBase, dripOpensAt } from '@/lib/learning'
+import { dripBase, dripOpensAt, nextStep } from '@/lib/learning'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { robots: { index: false } }
@@ -40,6 +40,29 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
   const prev = flat.slice(0, i).reverse().find((x) => x.access.state === 'open')
   const next = flat.slice(i + 1).find((x) => x.access.state === 'open')
   const canAct = enrolled && !!me && access.state === 'open'
+  /* بطاقة «التالي» البارزة: تظهر تحت المحتوى فور اكتمال الدرس (كل طرق الإكمال تعيد رسم الصفحة من الخادم) */
+  const step = canAct && v.done ? nextStep(ctx.modules, l.id) : null
+  const nextCard = step && (
+    <section className={`${st.nextUp} rise`} aria-labelledby="next-h">
+      <div className={st.nextText}>
+        <span className="eyebrow" id="next-h">
+          {step.finishedModule ? `✓ أنهيت وحدة «${step.finishedModule}»` : step.kind === 'end' ? '✓ أنهيت هذا الدرس' : 'التالي'}
+        </span>
+        {step.kind === 'lesson' ? (
+          <>
+            {step.nextModule && <small>الوحدة التالية: {step.nextModule}</small>}
+            <strong>{step.title}</strong>
+            {step.access.state === 'drip' && <small className="num">يُفتح {formatDay(step.access.opensAt)} · {formatTime(step.access.opensAt)}</small>}
+          </>
+        ) : <strong>{ctx.pct >= 100 ? 'أكملت كل دروس الدورة' : 'وصلت إلى آخر درس — راجع ما بقي من الدروس'}</strong>}
+      </div>
+      {step.kind === 'lesson' && step.access.state !== 'drip' && (
+        <a className={`btn ${st.nextBtn}`} href={`/learn/${slug}/${step.id}`}>{step.nextModule ? 'ابدأ الوحدة التالية' : 'الدرس التالي'} ←</a>
+      )}
+      {step.kind === 'end' && <a className={`btn ${st.nextBtn}`} href={`/learn/${slug}`}>إلى صفحة الدورة ←</a>}
+    </section>
+  )
+  const completedByButton = l.type === 'article' || l.type === 'file'
   /* مسجّل ناقصة بياناته: لا «سجّل» (هو مسجّل) — بل «أكمل بياناتك»، فوق المعاينة المجانية أيضاً */
   const needsProfile = !!ctx.enrollment && ctx.gaps.length > 0
   /* موعد تسليم الواجب: بعد «dueDays» من إتاحة الدرس لهذا المتدرب (الفتح المتدرّج أو تاريخ تسجيله) */
@@ -143,6 +166,8 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
               </div>
             )}
 
+            {!completedByButton && nextCard}
+
             {l.attachments.length > 0 && (
               <section className={st.box}>
                 <h2>المرفقات</h2>
@@ -152,7 +177,8 @@ export default async function LessonPage({ params }: { params: Promise<{ course:
               </section>
             )}
 
-            {canAct && (l.type === 'article' || l.type === 'file') && <CompleteButton slug={slug} lessonId={l.id} done={v.done} />}
+            {canAct && completedByButton && <CompleteButton slug={slug} lessonId={l.id} done={v.done} />}
+            {completedByButton && nextCard}
 
             {!enrolled && !needsProfile && <div className={st.locked}><strong>أعجبك؟ سجّل لتكمل الدورة كاملة</strong><a className="btn" href={`/courses/${slug}`}>التسجيل</a></div>}
 
