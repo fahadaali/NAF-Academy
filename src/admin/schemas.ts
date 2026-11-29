@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { COURSE_STATUS, DELIVERY, LESSON_TYPE, LEVEL, TONES } from '@/lib/enums'
 import { DEFAULT_RULES } from '@/lib/certificate'
 import { SCENES } from '@/content/home-defaults'
+import { verifyToken } from '@/lib/seo'
 
 const slug = z
   .string()
@@ -243,9 +244,12 @@ export const homeInput = z.object({
 })
 
 /* محتوى الصفحات العامة */
+/** رمز التحقق من ملكية الموقع: يُلصق وحده أو وسم meta كاملاً، ويُحفظ الرمز وحده */
+const siteToken = t(400).refine((v) => !v.trim() || verifyToken(v) !== '', 'رمز تحقق غير صالح — الصق الرمز أو وسم meta كما أعطاك إياه المحرك').transform(verifyToken)
 const head = z.object({ eyebrow: t(60), title: t(160).min(1, 'العنوان مطلوب'), body: t(400) })
 export const pagesInput = z.object({
   site: z.object({ title: t(120).min(3, 'عنوان الموقع مطلوب'), description: t(300).min(10, 'وصف قصير للموقع مطلوب') }),
+  search: z.object({ google: siteToken, bing: siteToken }).default({ google: '', bing: '' }),
   home: z.object({ seoDescription: t(300) }),
   courses: head.extend({ seoDescription: t(300) }),
   tracks: head.extend({ seoDescription: t(300) }),

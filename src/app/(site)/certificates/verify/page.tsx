@@ -7,7 +7,7 @@ import st from '@/site/certificate.module.css'
 
 export const dynamic = 'force-dynamic'
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: 'التحقق من شهادة', description: `تحقّق من صحة شهادة صادرة عن ${(await brandView()).name} برقمها.` }
+  return { title: 'التحقق من شهادة', description: `تحقّق من صحة شهادة صادرة عن ${(await brandView()).name} برقمها.`, alternates: { canonical: '/certificates/verify' } }
 }
 
 export default async function Verify({ searchParams }: { searchParams: Promise<{ code?: string }> }) {

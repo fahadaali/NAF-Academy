@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageOg } from '@/server/og-meta'
 import { breadcrumbs, ldJson, person } from '@/lib/seo'
 import { siteUrl } from '@/server/site'
 import { notFound } from 'next/navigation'
@@ -17,7 +18,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const d = await instructorDetail((await params).slug)
-  return d ? { title: d.person.name, description: d.person.title, alternates: { canonical: `/instructors/${d.person.slug}` } } : {}
+  if (!d) return {}
+  const url = `/instructors/${d.person.slug}`
+  /* المخفي خارج خريطة الموقع، فلا يُفهرس إن وصل إليه رابط */
+  return { title: d.person.name, description: d.person.title, alternates: { canonical: url }, openGraph: await pageOg({ title: d.person.name, description: d.person.title, url, type: 'profile' }),
+    ...(d.person.display === 'hidden' ? { robots: { index: false } } : {}) }
 }
 
 export default async function InstructorPage({ params }: { params: Promise<{ slug: string }> }) {

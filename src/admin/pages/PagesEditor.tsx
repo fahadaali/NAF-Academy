@@ -45,6 +45,16 @@ export function PagesEditor({ initial }: { initial: PagesContent }) {
           <Field label="وصف الرئيسية في البحث" hint="اختياري — إن تُرك استُعمل وصف الموقع"><Textarea rows={2} value={v.home.seoDescription} onChange={(e) => up('home', { seoDescription: e.target.value })} /></Field>
         </Grid>
       </Section>
+      <Section title="محركات البحث" desc="التحقق من ملكية الموقع — خريطة الموقع /sitemap.xml وملف /robots.txt يُولَّدان تلقائياً">
+        <Grid>
+          <Field label="Google Search Console" hint="«HTML tag» عند إضافة الموقع: الصق الوسم كاملاً أو رمزه وحده، ثم احفظ واضغط «Verify»">
+            <Input dir="ltr" value={v.search.google} placeholder='<meta name="google-site-verification" content="…">' onChange={(e) => up('search', { google: e.target.value })} />
+          </Field>
+          <Field label="Bing Webmaster Tools" hint="اختياري — بالطريقة نفسها (msvalidate.01)">
+            <Input dir="ltr" value={v.search.bing} placeholder='<meta name="msvalidate.01" content="…">' onChange={(e) => up('search', { bing: e.target.value })} />
+          </Field>
+        </Grid>
+      </Section>
       <Section title="صفحة الدورات" desc="/courses">
         {head('courses')}
         <Field label="الوصف في البحث" hint={SEO}><Textarea rows={2} value={v.courses.seoDescription} onChange={(e) => up('courses', { seoDescription: e.target.value })} /></Field>
