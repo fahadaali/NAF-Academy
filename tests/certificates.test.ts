@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { DEFAULT_RULES, SPLIT_BLOCKS, certCode, evaluateRules, linkedinUrl, mergeDesign } from '../src/lib/certificate'
 import { SAMPLE_ID, maskId, normalizeDigits, validNationalId } from '../src/lib/identity'
 
@@ -189,6 +189,33 @@ test('غير المسجّل لا تُنشأ له شهادة', async () => {
   assert.equal(await c.checkCertificate('b', 'c1'), null)
 })
 
+test('تغيير الدورة إلى الإصدار التلقائي يُصدر المعلّقة — بالفحص التالي وعند الحفظ، وما ينقصه رقم الهوية يبقى', { skip: !fonts && 'خطوط الشهادة غير مولّدة' }, async () => {
+  const { validNationalId } = await import('../src/lib/identity')
+  const ids: string[] = []
+  for (let i = 100000000; ids.length < 2; i++) { const t = `1${String(i).slice(1)}`; for (let d = 0; d < 10; d++) { const x = t.slice(0, 9) + d; if (validNationalId(x) && x !== SAMPLE_ID && x !== '1128218466' && !ids.includes(x)) { ids.push(x); break } } }
+  const [other, late] = ids
+  await db.insert(s.courses).values({ id: 'c2', slug: 'c2', title: 'دورة', status: 'open', price: 0, free: true, hours: 3, previewToken: 'y', certificate: { ...DEFAULT_RULES, attendancePct: 0, autoApprove: false } })
+  await db.insert(s.modules).values({ id: 'm2', courseId: 'c2', title: 'و', sortOrder: 0 })
+  await db.insert(s.lessons).values({ id: 'v2', moduleId: 'm2', title: 'فيديو', type: 'video', minutes: 10, sortOrder: 0 })
+  await db.update(s.learners).set({ nationalId: SAMPLE_ID }).where(eq(s.learners.id, 'a'))
+  await db.insert(s.learners).values([{ id: 'd', name: 'دانة', email: 'd@x.sa', nationalId: other }, { id: 'n', name: 'نورة', email: 'n@x.sa' }])
+  for (const l of ['a', 'd', 'n']) {
+    await db.insert(s.enrollments).values({ id: `e-${l}`, learnerId: l, courseId: 'c2', source: 'manual' })
+    await db.insert(s.lessonProgress).values({ learnerId: l, lessonId: 'v2', courseId: 'c2', completedAt: new Date().toISOString() })
+    assert.equal((await c.checkCertificate(l, 'c2'))?.status, 'pending', 'بمراجعة الفريق تبقى معلّقة')
+  }
+  await db.update(s.courses).set({ certificate: { ...DEFAULT_RULES, attendancePct: 0, autoApprove: true } }).where(eq(s.courses.id, 'c2'))
+  assert.equal((await c.checkCertificate('a', 'c2'))?.status, 'issued', 'الفحص التالي يُصدر المعلّقة')
+  assert.equal(await c.releasePending('c2'), 1, 'الحفظ يُصدر الباقية ذات الرقم')
+  const rows = await db.select().from(s.certificates).where(eq(s.certificates.courseId, 'c2'))
+  assert.deepEqual(rows.map((r) => `${r.learnerId}:${r.status}`).sort(), ['a:issued', 'd:issued', 'n:pending'])
+  /* المشغّل الدوري: ما ينقصه الرقم لا يُحسب، ويصدر متى أُضيف الرقم (ولو من خارج «ملفي») */
+  assert.equal(await c.releaseAutoPending(), 0)
+  await db.update(s.learners).set({ nationalId: late }).where(eq(s.learners.id, 'n'))
+  assert.equal(await c.releaseAutoPending(), 1)
+  assert.equal((await db.select().from(s.certificates).where(and(eq(s.certificates.courseId, 'c2'), eq(s.certificates.learnerId, 'n'))))[0].status, 'issued')
+})
+
 test('ترحيل 0022: القالب الثنائي افتراضياً بنصوص القالب القائم وموقّعيه، ومرة واحدة', async () => {
   const { readFileSync } = await import('node:fs')
   const { sql } = await import('drizzle-orm')
@@ -237,4 +264,13 @@ test('ترحيل 0023: يكبّر الختم الافتراضي القديم و�
   assert.equal(rows.find((r) => r.id === 't-62')!.design.blocks.stamp.size, 92)
   assert.equal(rows.find((r) => r.id === 't-80')!.design.blocks.stamp.size, 80)
   assert.equal(rows.find((r) => r.id === 't-62')!.design.blocks.qr.x, 88.5)
+})
+
+test('سبب تعليق الشهادة المستوفاة: الهوية أولاً، ثم التلقائي، ثم مراجعة الفريق', async () => {
+  const { pendingNote } = await import('../src/lib/certificate')
+  assert.match(pendingNote(true, false), /رقم هويتك/)
+  assert.match(pendingNote(false, false), /رقم هويتك/)
+  assert.match(pendingNote(true, true), /تصدر شهادتك الآن/)
+  assert.doesNotMatch(pendingNote(true, true), /اعتماد/)
+  assert.match(pendingNote(false, true), /بانتظار اعتماد/)
 })

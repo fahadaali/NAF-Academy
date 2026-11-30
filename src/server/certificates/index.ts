@@ -61,7 +61,9 @@ export async function checkCertificate(learnerId: string, courseId: string, by =
   const ev = await evaluate(learnerId, courseId)
   if (!ev?.eligible) return null
   const [existing] = await db.select().from(s.certificates).where(and(eq(s.certificates.learnerId, learnerId), eq(s.certificates.courseId, courseId)))
-  if (existing) return existing
+  /* معلّقة من قبل والدورة صارت إصداراً تلقائياً (أو اكتمل رقم الهوية): تُصدر الآن بدل أن تبقى معلّقة.
+     المرفوضة قرار الفريق فلا تُمسّ */
+  if (existing) return existing.status === 'pending' && ev.rules.autoApprove ? issueCertificate(existing.id, 'اعتماد تلقائي') : existing
   const [learner] = await db.select().from(s.learners).where(eq(s.learners.id, learnerId))
   const id = randomUUID()
   const ins = await db.insert(s.certificates).values({
@@ -195,6 +197,34 @@ export async function regeneratePdf(id: string) {
 }
 
 /** إعادة فحص كل مسجّلي دورة — بعد تعديل شروطها */
+/** بعد حفظ دورة إصدارها تلقائي: الشهادات المعلّقة فيها تُصدر (من استوفى قبل تغيير الإعداد لا يبقى معلّقاً).
+    ما ينقصه رقم الهوية يبقى معلّقاً حتى يُضاف (issueAwaitingId) */
+export async function releasePending(courseId: string) {
+  const [course] = await db.select({ certificate: s.courses.certificate }).from(s.courses).where(eq(s.courses.id, courseId))
+  const rules = mergeRules(course?.certificate)
+  if (!rules.enabled || !rules.autoApprove) return 0
+  const rows = await db.select({ id: s.certificates.id }).from(s.certificates).where(and(eq(s.certificates.courseId, courseId), eq(s.certificates.status, 'pending')))
+  let n = 0
+  for (const r of rows) {
+    try { if ((await issueCertificate(r.id, 'اعتماد تلقائي'))?.status === 'issued') n++ } catch (e) { console.error('release pending', r.id, e) }
+  }
+  return n
+}
+
+/** للمشغّل الدوري: المعلّقة في الدورات ذات الإصدار التلقائي (تغيّر الإعداد خارج المحرّر، أو تعذّر الإصدار لحظتها) —
+    بسقف لكل تشغيل (كل إصدار عدة نداءات D1 وملف PDF). ما ينقصه رقم الهوية يُتجاوز فلا يحجز السقف */
+export async function releaseAutoPending(limit = 10) {
+  const rows = await db.select({ id: s.certificates.id, rules: s.courses.certificate, nid: s.learners.nationalId }).from(s.certificates)
+    .innerJoin(s.courses, eq(s.courses.id, s.certificates.courseId))
+    .innerJoin(s.learners, eq(s.learners.id, s.certificates.learnerId))
+    .where(eq(s.certificates.status, 'pending'))
+  let n = 0
+  for (const r of rows.filter((x) => { const k = mergeRules(x.rules); return k.enabled && k.autoApprove && hasNationalId(x.nid) }).slice(0, limit)) {
+    try { if ((await issueCertificate(r.id, 'اعتماد تلقائي'))?.status === 'issued') n++ } catch (e) { console.error('release auto pending', r.id, e) }
+  }
+  return n
+}
+
 export async function recheckCourse(courseId: string, by: string) {
   const en = await db.select({ learnerId: s.enrollments.learnerId }).from(s.enrollments).where(and(eq(s.enrollments.courseId, courseId), eq(s.enrollments.status, 'active')))
   let n = 0

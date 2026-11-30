@@ -11,7 +11,8 @@ import { plain } from '@/motion/kashida'
 import { Words } from '@/components/Words'
 import { and, eq } from 'drizzle-orm'
 import { db, schema as s } from '@/server/db'
-import { evaluate } from '@/server/certificates'
+import { evaluate, hasNationalId } from '@/server/certificates'
+import { pendingNote } from '@/lib/certificate'
 import { ReviewBox } from '@/site/learn/ReviewBox'
 import { REVIEW_MIN_PCT } from '@/lib/reviews'
 import st from '@/site/learn/course.module.css'
@@ -84,7 +85,7 @@ export default async function CourseHome({ params }: { params: Promise<{ course:
               {issued?.status === 'issued' ? (
                 <p className={st.certDone}>✓ صدرت شهادتك — <a href={`/certificates/${issued.code}`}>عرضها وتنزيلها</a></p>
               ) : issued?.status === 'pending' ? (
-                <p className={st.certWait}>استوفيت الشروط — بانتظار اعتماد الأكاديمية.</p>
+                <p className={st.certWait}>{pendingNote(cert.rules.autoApprove, hasNationalId(me.nationalId))}{!hasNationalId(me.nationalId) && <> — <a href={`/learn/profile?next=${encodeURIComponent(`/learn/${slug}`)}`}>أضفه الآن</a></>}</p>
               ) : (
                 <ul className={st.criteria} role="list">
                   {cert.criteria.map((c) => <li key={c.key} data-met={c.met ? '1' : '0'}><span aria-hidden="true">{c.met ? '✓' : '○'}</span>{c.label}<small className="num">{c.detail}</small></li>)}
