@@ -297,8 +297,9 @@ export function CourseEditor({ id, initial, previewToken, tracks, instructors, m
                     </Field>
                     <Field label="الاختبارات"><Switch checked={c.quizzes} onChange={(quizzes) => setC({ quizzes })} label="النجاح في كل الاختبارات" /></Field>
                     <Field label="الواجبات"><Switch checked={c.assignments} onChange={(assignments) => setC({ assignments })} label="قبول كل الواجبات" /></Field>
-                    <Field label="الاعتماد" hint="بلا مراجعة: تُصدر فور استيفاء الشروط">
-                      <Switch checked={c.autoApprove} onChange={(autoApprove) => setC({ autoApprove })} label={c.autoApprove ? 'اعتماد تلقائي' : 'بعد مراجعة الفريق'} />
+                    {/* المفتاح باسم ما يفعله: مفعّل = مراجعة الفريق قبل الإصدار، ومطفأ = إصدار تلقائي (autoApprove) */}
+                    <Field label="مراجعة الفريق قبل الإصدار" hint={c.autoApprove ? 'مطفأ: تصدر الشهادة فور استيفاء الشروط، وتصدر المعلّقة عند الحفظ' : 'مفعّل: تنتظر الشهادة اعتمادك في «الشهادات» — أطفئه لتصدر تلقائياً'}>
+                      <Switch checked={!c.autoApprove} onChange={(review) => setC({ autoApprove: !review })} label={c.autoApprove ? 'بلا مراجعة — إصدار تلقائي' : 'تُراجَع ثم تُصدر'} />
                     </Field>
                     <Field label="قالب الشهادة">
                       <Select value={c.templateId ?? ''} onChange={(x) => setC({ templateId: x || null })} options={[{ value: '', label: 'القالب الافتراضي' }, ...templates.map((t) => ({ value: t.id, label: t.name }))]} />

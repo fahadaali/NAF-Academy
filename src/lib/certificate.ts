@@ -157,6 +157,14 @@ export function certCode(rand: (n: number) => number) {
   return `NAF-${part()}-${part()}`
 }
 
+/** سبب بقاء شهادة مستوفاة «معلّقة» كما يراه المتدرب: رقم الهوية الناقص أولاً (يمنع الإصدار في الحالين)،
+    ثم الإصدار التلقائي (يجري الآن)، وإلا مراجعة الفريق — فلا يُقال «بانتظار الاعتماد» لدورة لا اعتماد فيها */
+export function pendingNote(autoApprove: boolean, hasId: boolean): string {
+  if (!hasId) return 'استوفيت الشروط — أضف رقم هويتك لتصدر شهادتك'
+  if (autoApprove) return 'استوفيت الشروط — تصدر شهادتك الآن'
+  return 'استوفيت الشروط — بانتظار اعتماد الأكاديمية'
+}
+
 export type Criterion = { key: string; label: string; met: boolean; detail: string }
 
 /** تقييم الشروط — دالة نقية: تأخذ أرقام المتدرب وتعيد كل شرط ونتيجته */

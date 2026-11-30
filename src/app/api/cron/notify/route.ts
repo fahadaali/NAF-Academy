@@ -7,6 +7,7 @@ import { autoMigrate } from '@/server/setup'
 import { streamState } from '@/server/stream'
 import { refreshUnsettled } from '@/server/stream-videos'
 import { retryWafeq } from '@/server/wafeq/sync'
+import { releaseAutoPending } from '@/server/certificates'
 import { resumeFulfillment, retryOrphanRefunds } from '@/server/sales'
 
 export const dynamic = 'force-dynamic'
@@ -37,6 +38,8 @@ export async function POST(req: Request) {
   let orphans: Awaited<ReturnType<typeof retryOrphanRefunds>> | null = null
   try { orphans = await retryOrphanRefunds(now) } catch (e) { console.error('orphan refunds', (e as Error).message) }
   /* وافق: المستندات المعلّقة قبل الرسائل — فيخرج بريد «تم الدفع» بفاتورتها الرسمية */
+  let certificates = 0
+  try { certificates = await releaseAutoPending() } catch (e) { console.error('release certificates', (e as Error).message) }
   let wafeq: Awaited<ReturnType<typeof retryWafeq>> | null = null
   try { wafeq = await retryWafeq(now) } catch (e) { console.error('wafeq retry', (e as Error).message) }
   let r: Awaited<ReturnType<typeof runNotifications>> | { error: true; more: false }
@@ -44,5 +47,5 @@ export async function POST(req: Request) {
   /* فيديوهات Stream العالقة في الانتظار أو المعالجة — احتياط إن لم يصل Webhook الاكتمال */
   let stream = 0
   if (streamState().configured) try { stream = await refreshUnsettled() } catch (e) { console.error('stream refresh', (e as Error).message) }
-  return Response.json({ ...r, migrated, stream, wafeq, fulfilled, orphans })
+  return Response.json({ ...r, migrated, stream, wafeq, fulfilled, orphans, certificates })
 }

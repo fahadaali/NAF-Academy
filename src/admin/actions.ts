@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto'
 import { syncCourseLessons } from '@/server/stream-videos'
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { and, count, eq, gt, isNotNull, isNull } from 'drizzle-orm'
 import { imageSize } from 'image-size'
 import { z } from 'zod'
@@ -128,6 +129,14 @@ export async function saveCourse(id: string | null, raw: CourseInput, opts: { co
   if (newRec.length) {
     const { onRecordingReady } = await import('@/server/notify/engine')
     for (const lid of newRec) await onRecordingReady(lid, null)
+  }
+  /* الإصدار التلقائي: المعلّقة في الدورة تُصدر بعد الردّ (تغيير الإعداد يسري على من استوفى قبله) */
+  if (v.certificate?.enabled && v.certificate.autoApprove) {
+    after(async () => {
+      const { releasePending } = await import('@/server/certificates')
+      const n = await releasePending(cid).catch((e) => { console.error('release pending', e); return 0 })
+      if (n) { await audit(admin.name, 'release', 'course', cid, `${n} شهادة صدرت بالإصدار التلقائي`); revalidatePath('/learn', 'layout'); revalidatePath('/admin/certificates', 'layout') }
+    })
   }
   refresh()
   return { ok: true, id: cid }
